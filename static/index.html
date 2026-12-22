@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voicesite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17181c;--muted:#6b6e78;--line:#e9e6e3;--panel:#fff;--soft:#f6f4f2;--brand:#ff5a1f;--speech:#0e8a82;--builder:#e14a12;--auditor:#a82a78;--ok:#177a45;--bad:#c03030}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;background:linear-gradient(180deg,#cfe4f7 0%,#f6ece6 45%,#ffd9bd 100%) fixed}
+button,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}.hidden{display:none!important}
+.top{height:60px;display:flex;align-items:center;gap:10px;padding:0 24px;font-weight:800;font-size:18px}
+.logo{width:26px;height:26px;border-radius:50%;background:repeating-linear-gradient(180deg,var(--brand) 0 4px,#ff9a62 4px 6px)}
+.app{display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:0 16px 48px}
+.chat{display:flex;flex-direction:column;gap:14px;min-height:0}.stage{display:none}
+.hero{order:0;text-align:center;padding:7vh 0 14px}
+h1{font-size:clamp(34px,5.5vw,54px);line-height:1.1;letter-spacing:-.035em;margin:0 0 12px}.hero p{margin:0;color:#4d505a;font-size:17px}
+#inputCard{order:1}#reviewCard{order:2}.chips{order:3}.log{order:4}
+.box{background:var(--panel);border:1px solid #fff;border-radius:22px;padding:14px;box-shadow:0 18px 50px -18px rgba(90,45,20,.28)}
+h2{font-size:13px;font-weight:700;margin:0 4px 6px}
+textarea{width:100%;border:0;background:transparent;resize:none;min-height:92px;padding:4px;outline:0}
+.box:focus-within{border-color:#ffb08a}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.mic{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;display:grid;place-items:center}
+.mic svg{width:20px;height:20px}.mic.on{background:var(--bad);color:#fff}.mic:disabled{opacity:.4;cursor:not-allowed}
+.mic-status{font-size:12.5px;color:var(--muted);margin:8px 4px 0}.opts{font-size:13px;color:var(--muted)}
+select{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn.good{background:var(--ink);border-color:var(--ink);color:#fff}.btn:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.chips .btn{background:rgba(255,255,255,.65);font-weight:500;font-size:13.5px}
+.log{display:flex;flex-direction:column;gap:10px;font-size:13.5px;overflow:auto;overflow-wrap:anywhere}
+.entry{background:rgba(255,255,255,.75);border-radius:14px;padding:10px 12px}
+.who{display:block;font-weight:700;font-size:12.5px}.who.speech{color:var(--speech)}.who.builder{color:var(--builder)}.who.auditor{color:var(--auditor)}
+.checks,.issues{margin:6px 0 0;padding-left:18px}.issues,li.fail{color:var(--bad)}.verdict-ok{color:var(--ok);font-weight:700}.verdict-bad{color:var(--bad);font-weight:700}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+a.link{color:var(--builder);font-weight:600;text-decoration:none}
+.canvas{flex:1;min-height:0;background:var(--soft);display:flex;justify-content:center}
+iframe{width:100%;height:100%;border:0;background:#fff}.canvas.mobile iframe{width:390px;max-width:100%;border-inline:1px solid var(--line)}
+.empty{margin:auto;color:var(--muted);padding:24px;text-align:center}
+.seg[aria-pressed=true]{background:var(--ink);color:#fff}
+body.studio{background:var(--soft)}
+.studio .app{display:grid;grid-template-columns:minmax(320px,400px) 1fr;grid-template-rows:minmax(0,1fr);gap:14px;max-width:none;height:calc(100% - 60px);padding:0 14px 14px}
+.studio .hero,.studio .chips{display:none}.studio .log{order:0;flex:1}
+.studio .stage{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.studio textarea{min-height:56px}.studio .entry{background:#fff;border:1px solid var(--line)}
+@media(max-width:860px){.studio .app{display:flex;height:auto}.studio .log{max-height:45vh}.studio .stage{height:75vh}}
+</style>
+</head>
+<body>
+<header class="top"><span class="logo" aria-hidden="true"></span>Voicesite</header>
+<main class="app">
+  <section class="chat">
+    <div class="hero"><h1>What should we build for you?</h1><p>Say it or type it. Three bots build your website and check it.</p></div>
+    <div class="box" id="inputCard">
+      <h2 id="promptLabel">Describe your website</h2>
+      <textarea id="transcript" aria-labelledby="promptLabel" placeholder="A website for my dental clinic in Lahore with services, doctors and an appointment form"></textarea>
+      <div class="row">
+        <button class="mic" id="mic" aria-label="Start recording" title="Start or stop recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <select id="lang" aria-label="Language"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="ur-PK">Urdu</option><option value="hi-IN">Hindi</option><option value="ar-SA">Arabic</option></select>
+        <label class="opts"><input type="checkbox" id="speak" checked> Ask aloud</label>
+        <span class="grow"></span>
+        <button class="btn primary" id="cleanBtn">Review request</button>
+      </div>
+      <div class="mic-status" id="micStatus">Press the mic and speak. Press again to stop.</div>
+    </div>
+    <div class="box hidden" id="reviewCard">
+      <h2>Did I hear you correctly?</h2><textarea id="clean" aria-label="Cleaned request"></textarea>
+      <div class="row"><button class="btn primary" id="buildBtn">Build it</button><button class="btn" id="discardBtn">Discard</button></div>
+    </div>
+    <div class="chips">
+      <button class="btn" data-idea="A website for a dental clinic with services, doctor profiles, opening hours and an appointment request form">Dental clinic</button>
+      <button class="btn" data-idea="A restaurant website with a filterable menu, our story, location and a table reservation form">Restaurant</button>
+      <button class="btn" data-idea="An online clothing store with product categories, product pages, a cart and checkout">Online store</button>
+      <button class="btn" data-idea="A portfolio for a freelance designer with project case studies, services and a contact form">Portfolio</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+  <section class="stage" aria-label="Preview">
+    <div class="bar">
+      <strong id="frameBar">No site yet</strong>
+      <select id="versions" aria-label="Version" class="hidden"></select><button class="btn hidden" id="restoreBtn">Restore this version</button>
+      <span class="grow"></span>
+      <button class="btn seg" data-view="desktop" aria-pressed="true">Desktop</button><button class="btn seg" data-view="mobile" aria-pressed="false">Mobile</button>
+      <a class="link hidden" id="localLink" target="_blank" rel="noopener">Open preview</a><a class="link hidden" id="liveLink" target="_blank" rel="noopener">Open live site</a>
+      <button class="btn primary hidden" id="publishBtn">Publish to Netlify</button><button class="btn good hidden" id="finishBtn">Finish</button>
+    </div>
+    <div class="canvas" id="canvas"><div class="empty" id="empty">Building your website. The preview appears here.</div><iframe id="preview" title="Website preview" class="hidden"></iframe></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const BOT_NAMES = { speech: "Bot 1 · Speech", builder: "Bot 2 · Builder", auditor: "Bot 3 · Auditor", system: "System" };
+let sid = null, cfg = {}, versions = [], improving = false, listening = false, busy = false;
+let recognition = null, mediaRecorder = null, chunks = [], finishing = false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function addLog(bot, text, build) {
+  const row = document.createElement("div"); row.className = "entry";
+  const body = document.createElement("div");
+  const who = document.createElement("span"); who.className = "who " + bot; who.textContent = BOT_NAMES[bot] || bot;
+  body.append(who, document.createTextNode(text || ""));
+  if (build) build(body);
+  row.append(body);
+  const log = $("#log"); log.append(row); log.scrollTop = log.scrollHeight;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!res.ok) { let m = res.statusText; try { m = (await res.json()).detail || m; } catch {} throw new Error(m); }
+  return res.json();
+}
+
+async function init() {
+  cfg = await (await fetch("/api/config")).json();
+  sid = (await api("/api/session")).id;
+  if (!SR && !(cfg.whisper && window.MediaRecorder)) {
+    $("#mic").disabled = true;
+    $("#micStatus").textContent = "Voice input needs Chrome or Edge, or a GROQ_API_KEY on the server. You can still type.";
+  }
+  if (cfg.netlify) addLog("system", (cfg.netlify_ok ? "" : "NETLIFY PROBLEM: ") + cfg.netlify_message);
+  if (!cfg.key_ok) addLog("system", "API KEY PROBLEM: " + cfg.key_message);
+  else addLog("system", cfg.key_message);
+  addLog("system", `Ready. Model: ${cfg.model}. ${cfg.netlify ? "Sites deploy to Netlify." : "Sites are previewed locally (set NETLIFY_TOKEN for live URLs)."}`);
+}
+
+/* ---------- Voice input ---------- */
+function setListening(on) {
+  listening = on;
+  $("#mic").classList.toggle("on", on);
+  $("#mic").setAttribute("aria-label", on ? "Stop recording" : "Start recording");
+  $("#micStatus").textContent = on ? "Listening... press again to stop." : "Press the mic and speak. Press again to stop.";
+}
+
+function startMic() {
+  finishing = false;
+  if (SR) {
+    const base = $("#transcript").value.trim();
+    let finalText = base ? base + " " : "";
+    recognition = new SR();
+    recognition.lang = $("#lang").value; recognition.continuous = true; recognition.interimResults = true;
+    recognition.onresult = e => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t + " "; else interim += t;
+      }
+      $("#transcript").value = finalText + interim;
+    };
+    recognition.onerror = e => { if (e.error !== "no-speech" && e.error !== "aborted") addLog("system", "Microphone error: " + e.error); };
+    recognition.onend = () => { setListening(false); doneRecording(); };
+    recognition.start(); setListening(true);
+  } else {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      chunks = []; mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => chunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); setListening(false);
+        $("#micStatus").textContent = "Transcribing...";
+        const fd = new FormData(); fd.append("file", new Blob(chunks, { type: "audio/webm" }), "speech.webm");
+        try {
+          const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+          if (!r.ok) throw new Error((await r.json()).detail);
+          const t = (await r.json()).text;
+          $("#transcript").value = ($("#transcript").value + " " + t).trim();
+          doneRecording();
+        } catch (err) { addLog("system", "Transcription failed: " + err.message); setListening(false); }
+      };
+      mediaRecorder.start(); setListening(true);
+    }).catch(err => addLog("system", "Microphone blocked: " + err.message));
+  }
+}
+
+function stopMic() {
+  if (recognition && SR) recognition.stop();
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+}
+
+function doneRecording() {
+  if (finishing) return; finishing = true;
+  if ($("#transcript").value.trim()) cleanTranscript();
+}
+
+$("#mic").onclick = () => (listening ? stopMic() : startMic());
+
+/* ---------- Bot 1: cleanup, then confirmation ---------- */
+async function cleanTranscript() {
+  const text = $("#transcript").value.trim(); if (!text || busy) return;
+  $("#cleanBtn").disabled = true;
+  addLog("speech", "Cleaning up what you said...");
+  try {
+    const { clean } = await api("/api/clean", { session_id: sid, transcript: text });
+    $("#clean").value = clean; $("#reviewCard").classList.remove("hidden");
+    addLog("speech", "Here is the cleaned request. Check it, edit if needed, then build.");
+  } catch (err) { addLog("system", "Cleanup failed: " + err.message); }
+  $("#cleanBtn").disabled = false;
+}
+$("#cleanBtn").onclick = cleanTranscript;
+$("#discardBtn").onclick = () => { $("#reviewCard").classList.add("hidden"); $("#clean").value = ""; };
+
+/* ---------- Build (Bot 2 + Bot 3 over SSE) ---------- */
+function renderAudit(e) {
+  addLog("auditor", `${e.stage} review, attempt ${e.attempt}: `, body => {
+    const v = document.createElement("span"); v.className = e.approved ? "verdict-ok" : "verdict-bad";
+    v.textContent = e.approved ? "approved" : "changes requested"; body.append(v);
+    if (e.checks && e.checks.length) {
+      const ul = document.createElement("ul"); ul.className = "checks";
+      e.checks.forEach(c => { const li = document.createElement("li"); if (!c.met) li.className = "fail"; li.textContent = c.requirement; ul.append(li); });
+      body.append(ul);
+    }
+    if (!e.approved && e.issues.length) {
+      const ul = document.createElement("ul"); ul.className = "issues";
+      e.issues.forEach(i => { const li = document.createElement("li"); li.textContent = i; ul.append(li); });
+      body.append(ul);
+    }
+  });
+}
+
+function handleEvent(e) {
+  if (e.type === "log") addLog(e.bot, e.text);
+  else if (e.type === "requirements") addLog("auditor", `Requirement checklist (${e.items.length}): ` + e.items.join("; "));
+  else if (e.type === "audit") renderAudit(e);
+  else if (e.type === "error") addLog("system", "Error: " + e.text);
+  else if (e.type === "done") onDone(e.version);
+  else if (e.type === "deployed") onDeployed(e.version);
+}
+
+async function build() {
+  const prompt = $("#clean").value.trim(); if (!prompt || busy) return;
+  busy = true; document.body.classList.add("studio"); $("#buildBtn").disabled = true; $("#reviewCard").classList.add("hidden");
+  addLog("system", "Build started: " + prompt);
+  try {
+    const res = await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sid, prompt }) });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (chunk.startsWith("data: ")) handleEvent(JSON.parse(chunk.slice(6)));
+      }
+    }
+  } catch (err) { addLog("system", "Build failed: " + err.message); }
+  busy = false; $("#buildBtn").disabled = false;
+}
+$("#buildBtn").onclick = build;
+
+/* ---------- Preview, versions, improvement loop ---------- */
+function showVersion(v) {
+  const f = $("#preview"); f.src = v.local_url + "?t=" + Date.now();
+  f.classList.remove("hidden"); $("#empty").classList.add("hidden");
+  $("#frameBar").textContent = `Version ${v.n}` + (v.audit_passed ? " · audit passed" : " · audit has open issues");
+  const l = $("#localLink"); l.href = v.local_url; l.classList.remove("hidden");
+  const live = $("#liveLink"); if (v.live_url) { live.href = v.live_url; live.classList.remove("hidden"); } else live.classList.add("hidden");
+  $("#restoreBtn").classList.toggle("hidden", v.n === versions[versions.length - 1].n);
+  $("#publishBtn").classList.toggle("hidden", !(cfg.netlify && !v.live_url));
+}
+
+function refreshVersions(selectLast) {
+  const sel = $("#versions"); sel.innerHTML = "";
+  versions.forEach(v => { const o = document.createElement("option"); o.value = v.n; o.textContent = `Version ${v.n}`; sel.append(o); });
+  sel.classList.toggle("hidden", versions.length < 2);
+  if (selectLast) sel.value = versions[versions.length - 1].n;
+}
+$("#versions").onchange = e => showVersion(versions.find(v => v.n == e.target.value));
+
+$("#restoreBtn").onclick = async () => {
+  const n = +$("#versions").value;
+  try { const v = await api("/api/rollback", { session_id: sid, version: n }); onDone(v, true); }
+  catch (err) { addLog("system", "Restore failed: " + err.message); }
+};
+
+function onDeployed(v) {
+  const i = versions.findIndex(x => x.n === v.n); if (i >= 0) versions[i] = v;
+  if (+$("#versions").value === v.n || versions.length === 1) showVersion(v);
+}
+
+$("#publishBtn").onclick = async () => {
+  const n = +($("#versions").value || versions[versions.length - 1].n), btn = $("#publishBtn");
+  btn.disabled = true; btn.textContent = "Publishing...";
+  addLog("system", `Publishing version ${n} to Netlify...`);
+  try {
+    const v = await api("/api/deploy", { session_id: sid, version: n });
+    addLog("system", `Live on Netlify: ${v.live_url}${v.deploy_note || ""}`); onDeployed(v);
+  } catch (err) { addLog("system", "Netlify publish failed: " + err.message); }
+  btn.disabled = false; btn.textContent = "Publish to Netlify";
+};
+
+function onDone(v, restored) {
+  versions.push(v); refreshVersions(true); showVersion(v);
+  addLog("system", restored ? `Restored as version ${v.n}.` : `Version ${v.n} is ready.` + (v.live_url ? " Live: " + v.live_url : ""));
+  $("#finishBtn").classList.remove("hidden");
+  askForImprovement();
+}
+
+function askForImprovement() {
+  improving = true;
+  $("#promptLabel").textContent = "What would you like to improve?";
+  $("#transcript").value = ""; $("#clean").value = "";
+  $("#transcript").placeholder = "Say or type a change, e.g. \"make the header sticky and the buttons green\".";
+  addLog("speech", "What would you like to improve? Say it, or finish if you are happy.");
+  if ($("#speak").checked && "speechSynthesis" in window) {
+    const u = new SpeechSynthesisUtterance("What would you like to improve?"); u.lang = $("#lang").value;
+    speechSynthesis.speak(u);
+  }
+}
+
+$("#finishBtn").onclick = () => {
+  const v = versions[versions.length - 1];
+  addLog("system", `Finished with version ${v.n}.` + (v.live_url ? ` Your site: ${v.live_url}` : ` Files are in data/sites/${sid}/v${v.n}/.`));
+  $("#finishBtn").classList.add("hidden"); $("#inputCard").classList.add("hidden"); $("#reviewCard").classList.add("hidden");
+};
+
+document.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => { $("#transcript").value = b.dataset.idea; $("#transcript").focus(); });
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  $("#canvas").classList.toggle("mobile", b.dataset.view === "mobile");
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+$("#transcript").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) cleanTranscript(); };
+
+init().catch(err => addLog("system", "Could not start: " + err.message));
+</script>
+</body>
+</html>

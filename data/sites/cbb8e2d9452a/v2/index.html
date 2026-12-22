@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CourseTube – Learn with YouTube</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/base.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAFAFA;
+  --surface:#FFFFFF;
+  --surface-2:#E2E2E8;
+  --text:#1A1A1A;
+  --muted:#4A4A4A;
+  --line:#E0E0E0;
+  --primary:#1E1A5B;
+  --primary-ink:#FFFFFF;
+  --accent:#3F3D84;
+  --radius:8px;
+  --font-head:"Inter",sans-serif;
+  --font-body:"Source Sans Pro",sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);}
+h1,h2,h3{font-family:var(--font-head);color:var(--primary);}
+.btn-primary{background:var(--primary);color:var(--primary-ink);}
+.btn-primary:hover{background:var(--accent);}
+.card{border-radius:var(--radius);box-shadow:0 2px 6px rgba(0,0,0,0.1);}
+.hero{padding:4rem 0;background:var(--surface);}
+.hero h1{font-size:2.2rem;margin-bottom:.5rem;}
+.hero .field{max-width:500px;margin:auto;}
+.section{padding:3rem 0;}
+.section-head h2{margin-bottom:.3rem;}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.5rem;}
+.progress{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:.5rem;}
+.progress span{display:block;height:100%;background:var(--primary);width:0;transition:width .3s;}
+footer{background:var(--surface-2);padding:2rem 0;font-size:.9rem;}
+@media(max-width:600px){
+  .hero h1{font-size:1.8rem;}
+}
+</style>
+</head>
+<body>
+<header class="navbar">
+  <div class="container">
+    <a href="#/" class="brand">CourseTube</a>
+    <button class="btn nav-toggle" data-nav-toggle="nav">
+      <svg viewBox="0 0 100 80" width="24" height="24" aria-hidden="true" focusable="false">
+        <rect width="100" height="12" fill="currentColor"></rect>
+        <rect y="30" width="100" height="12" fill="currentColor"></rect>
+        <rect y="60" width="100" height="12" fill="currentColor"></rect>
+      </svg>
+    </button>
+    <nav class="nav-links hidden" id="nav">
+      <a href="#/">Home</a>
+      <a href="#/courses">Courses</a>
+      <a href="#/my">My Learning</a>
+      <a href="#/about">About</a>
+      <a href="#/add" class="btn btn-primary">Add video</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="footer">
+  <div class="container grid">
+    <div>
+      <strong>CourseTube</strong><br>
+      <span class="muted">Organize YouTube learning</span>
+    </div>
+    <div>
+      <h4>Links</h4>
+      <ul>
+        <li><a href="#/">Home</a></li>
+        <li><a href="#/courses">Courses</a></li>
+        <li><a href="#/my">My Learning</a></li>
+        <li><a href="#/about">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <p>Email: <a href="mailto:[email@example.com]">[email@example.com]</a></p>
+    </div>
+  </div>
+  <div class="container" style="text-align:center;margin-top:1rem;">
+    © <span id="year"></span> CourseTube. All rights reserved.
+  </div>
+</footer>
+
+<script src="assets/base.js"></script>
+<script>
+/* Simple router */
+function renderHome(){return`
+<section class="hero">
+  <div class="container">
+    <h1>Learn Anything with YouTube Courses</h1>
+    <p class="muted">Search, organise and track your progress.</p>
+    <div class="field"><input type="text" placeholder="Search videos…" id="home-search"></div>
+    <div class="row between" style="margin-top:1rem;">
+      <a href="#/add" class="btn btn-primary">Add video</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>Explore Subjects</h2></div>
+    <div class="grid-2">
+      ${renderSubjectCards()}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>Featured Courses</h2></div>
+    <div class="grid-2">
+      ${renderCourseCards(getFeatured().filter(c=>/finance|economics/i.test(c.title)||/finance|economics/i.test(c.subject)))}
+    </div>
+  </div>
+</section>`;}
+
+function renderCourses(){return`
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>All Courses</h2></div>
+    <div class="field"><input type="text" placeholder="Search…" id="course-search"></div>
+    <div class="row between" style="margin:1rem 0;">
+      <select id="filter-subject"><option value="">All subjects</option>${renderSubjectOptions()}</select>
+      <select id="filter-level"><option value="">All levels</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+    </div>
+    <div class="grid-2" id="course-results">
+      ${renderCourseCards(store.get('courses')||[]) }
+    </div>
+  </div>
+</section>`;}
+
+function renderCourseDetail(params){
+  const course = findCourse(params.id);
+  if(!course) return `<section class="section"><div class="container"><p>Course not found.</p></div></section>`;
+  const lessons = course.lessons||[course];
+  const completed = store.get('progress')?.[course.id]||[];
+  const percent = lessons.length?Math.round(completed.length/lessons.length*100):0;
+  return `
+<section class="section hero">
+  <div class="container split">
+    <div>
+      <iframe width="100%" height="315" src="https://www.youtube-nocookie.com/embed/${course.id}" frameborder="0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="progress"><span style="width:${percent}%"></span></div>
+      <button class="btn btn-primary" id="mark-complete" data-id="${course.id}">Mark as complete</button>
+    </div>
+    <div>
+      <h3>Lessons</h3>
+      ${lessons.map(l=>`
+        <div class="card" style="margin-bottom:.5rem;">
+          <a href="https://www.youtube.com/watch?v=${l.id}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
+            <img src="https://img.youtube.com/vi/${l.id}/hqdefault.jpg" alt="${esc(l.title)} thumbnail" style="width:100%;border-radius:var(--radius) var(--radius) 0 0;">
+            <div class="card-body"><strong>${esc(l.title)}</strong></div>
+          </a>
+        </div>`).join('')}
+    </div>
+  </div>
+</section>`;}
+
+function renderMyLearning(){
+  const saved = store.get('saved')||[];
+  return `
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>My Learning</h2></div>
+    ${saved.length?`
+    <div class="grid-2">
+      ${saved.map(id=> {
+        const c = findCourse(id);
+        const prog = store.get('progress')?.[id]||[];
+        const total = (c.lessons||[c]).length;
+        const pct = total?Math.round(prog.length/total*100):0;
+        return `<div class="card">
+          <img src="https://img.youtube.com/vi/${c.id}/hqdefault.jpg" alt="${esc(c.title)} thumbnail">
+          <div class="card-body">
+            <h4>${esc(c.title)}</h4>
+            <div class="progress"><span style="width:${pct}%"></span></div>
+            <a href="#/course/${c.id}" class="btn btn-sm btn-primary">Resume</a>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`: `<p>No saved courses yet.</p>`}
+  </div>
+</section>`;}
+
+function renderAbout(){
+  return `
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>FAQ</h2></div>
+    <div class="faq">
+      <details class="panel"><summary>How does CourseTube work?</summary><p>We let you organise public YouTube videos into personal courses and track your progress. All data stays in your browser.</p></details>
+      <details class="panel"><summary>Is my data saved somewhere?</summary><p>No. Everything is stored locally with <code>localStorage</code>. Clear your browser data and it disappears.</p></details>
+      <details class="panel"><summary>Can I share my courses?</summary><p>Currently you can only use the site on this device. Sharing is planned for future releases.</p></details>
+    </div>
+  </div>
+</section>`;}
+
+function renderAddVideo(){
+  return `
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>Add a YouTube Video</h2></div>
+    <form class="card card-body" id="add-video">
+      <div class="field"><label>YouTube URL</label><input type="url" required name="url" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><label>Title</label><input type="text" required name="title"></div>
+      <div class="field"><label>Subject</label><input type="text" required name="subject"></div>
+      <p class="muted" style="font-size:.85rem;">Note: the video is saved only in this browser.</p>
+      <button class="btn btn-primary" type="submit">Save</button>
+    </form>
+  </div>
+</section>`;}
+
+function findCourse(id){
+  const all = store.get('courses')||[];
+  return all.find(c=>c.id===id);
+}
+function getFeatured(){
+  const all = store.get('courses')||[];
+  // Prioritise Finance and Economics courses if they exist
+  const priority = all.filter(c=>/finance|economics/i.test(c.title)||/finance|economics/i.test(c.subject));
+  const others = all.filter(c=>!priority.includes(c));
+  return [...priority, ...others].slice(0,6);
+}
+function renderSubjectCards(){
+  const subjects = [...new Set((store.get('courses')||[]).map(c=>c.subject))];
+  return subjects.map(s=>`<a class="card btn btn-ghost" href="#/courses?subject=${encodeURIComponent(s)}">${esc(s)}</a>`).join('');
+}
+function renderSubjectOptions(){
+  const subjects = [...new Set((store.get('courses')||[]).map(c=>c.subject))];
+  return subjects.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+}
+function renderCourseCards(courses){
+  return courses.map(c=>`
+    <div class="card">
+      <img src="https://img.youtube.com/vi/${c.id}/hqdefault.jpg" alt="${esc(c.title)} thumbnail">
+      <div class="card-body">
+        <h4>${esc(c.title)}</h4>
+        <p class="muted">${esc(c.subject)}</p>
+        <a href="#/course/${c.id}" class="btn btn-sm btn-primary">View</a>
+        <button class="btn btn-sm btn-ghost" data-save="${c.id}">Save</button>
+      </div>
+    </div>`).join('');
+}
+
+/* Initial data */
+if(!store.get('courses')){
+  store.set('courses',[
+    {id:'dQw4w9WgXcQ',title:'Introduction to Programming',subject:'Computer Science',level:'Beginner',lessons:[
+      {id:'dQw4w9WgXcQ',title:'Lesson 1 – Basics'},
+      {id:'V-_O7nl0Ii0',title:'Lesson 2 – Variables'}
+    ]},
+    {id:'V-_O7nl0Ii0',title:'Basic Photoshop',subject:'Design',level:'Beginner'},
+    {id:'M7lc1UVf-VE',title:'HTML Crash Course',subject:'Web Development',level:'Beginner'},
+    {id:'e-5obm1G_FY',title:'Digital Marketing 101',subject:'Marketing',level:'Intermediate'}
+  ]);
+}
+
+/* Router setup */
+route({
+  "#/":()=>{document.title='CourseTube – Home';$('#app').innerHTML=renderHome();},
+  "#/courses":()=>{document.title='CourseTube – Courses';$('#app').innerHTML=renderCourses();},
+  "#/course/:id":(p)=>{document.title='CourseTube – Course';$('#app').innerHTML=renderCourseDetail(p);},
+  "#/my":()=>{document.title='CourseTube – My Learning';$('#app').innerHTML=renderMyLearning();},
+  "#/about":()=>{document.title='CourseTube – About';$('#app').innerHTML=renderAbout();},
+  "#/add":()=>{document.title='CourseTube – Add Video';$('#app').innerHTML=renderAddVideo();},
+  "*":()=>{location.hash='#/';}
+},"#app");
+
+/* UI interactions */
+document.addEventListener('click',e=>{
+  if(e.target.matches('[data-nav-toggle]')){
+    $('#nav').classList.toggle('hidden');
+  }
+  if(e.target.matches('[data-save]')){
+    const id=e.target.dataset.save;
+    const saved=store.get('saved')||[];
+    if(!saved.includes(id)){
+      saved.push(id);
+      store.set('saved',saved);
+      toast('Course saved');
+    }
+  }
+  if(e.target.id==='mark-complete'){
+    const id=e.target.dataset.id;
+    const prog=store.get('progress')||{};
+    const course=findCourse(id);
+    const lessons=course.lessons||[course];
+    prog[id]=lessons.map(l=>l.id); // mark all as completed for demo
+    store.set('progress',prog);
+    toast('Marked complete');
+    // re‑render to update bar
+    location.hash=location.hash;
+  }
+});
+
+document.addEventListener('submit',e=>{
+  if(e.target.id==='add-video'){
+    e.preventDefault();
+    const url=e.target.url.value.trim();
+    const title=e.target.title.value.trim();
+    const subject=e.target.subject.value.trim();
+    const id=url.match(/[?&]v=([^&]+)/)?.[1]||url.match(/\/embed\/([^?]+)/)?.[1];
+    if(!id){toast('Invalid YouTube URL');return;}
+    const newCourse={id,title,subject,level:'Custom'};
+    const courses=store.get('courses')||[];
+    courses.push(newCourse);
+    store.set('courses',courses);
+    toast('Video added');
+    location.hash='#/';
+  }
+});
+
+/* Search & filter */
+function applyCourseFilters(){
+  const query=$('#course-search')?.value.toLowerCase()||'';
+  const sub=$('#filter-subject')?.value||'';
+  const lvl=$('#filter-level')?.value||'';
+  let list=store.get('courses')||[];
+  if(query) list=list.filter(c=>c.title.toLowerCase().includes(query));
+  if(sub) list=list.filter(c=>c.subject===sub);
+  if(lvl) list=list.filter(c=>c.level===lvl);
+  $('#course-results').innerHTML=renderCourseCards(list);
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='course-search') applyCourseFilters();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='filter-subject' || e.target.id==='filter-level') applyCourseFilters();
+});
+
+/* Home search (just redirects) */
+$('#app')?.addEventListener('keyup',e=>{
+  if(e.target.id==='home-search' && e.key==='Enter'){
+    location.hash=`#/courses?search=${encodeURIComponent(e.target.value)}`;
+  }
+});
+
+/* Year */
+$('#year').textContent=new Date().getFullYear();
+</script>
